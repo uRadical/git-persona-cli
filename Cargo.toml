@@ -1,0 +1,26 @@
+[package]
+name = "git-persona-cli"
+version = "1.0.0"
+edition = "2021"
+description = "Manage multiple Git identities with ease"
+license = "MIT"
+repository = "https://github.com/uRadical/git-persona"
+keywords = ["git", "cli", "identity", "config"]
+categories = ["command-line-utilities", "development-tools"]
+
+[[bin]]
+name = "git-persona"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+clap_complete = "4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+colored = "2"
+dirs = "5"
+dialoguer = "0.11"
+anyhow = "1"
+chrono = "0.4"
+
+# cargo-dist config will be added after `cargo dist init`
