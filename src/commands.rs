@@ -570,12 +570,100 @@ fn cmd_init(shell: ShellType) -> Result<()> {
 }
 
 fn cmd_completion(shell: ShellType) -> Result<()> {
-    let mut cmd = Cli::command();
-    let shell = match shell {
-        ShellType::Bash => Shell::Bash,
-        ShellType::Zsh => Shell::Zsh,
-        ShellType::Fish => Shell::Fish,
-    };
-    generate(shell, &mut cmd, "git-persona", &mut io::stdout());
+    match shell {
+        ShellType::Zsh => {
+            print!("{}", ZSH_COMPLETION);
+        }
+        _ => {
+            let mut cmd = Cli::command();
+            let shell = match shell {
+                ShellType::Bash => Shell::Bash,
+                ShellType::Fish => Shell::Fish,
+                _ => unreachable!(),
+            };
+            generate(shell, &mut cmd, "git-persona", &mut io::stdout());
+        }
+    }
     Ok(())
 }
+
+const ZSH_COMPLETION: &str = r#"#compdef git-persona
+
+_git-persona() {
+  local curcontext="$curcontext"
+
+  if (( CURRENT > 2 )) && [[ "$words[2]" != -* ]]; then
+    case $words[2] in
+      list)
+        local -a opts
+        opts=('-a:Show locations where each persona is applied' '--all:Show locations' '--json:Output as JSON' '-h:Print help' '--help:Print help')
+        _describe 'option' opts
+        return ;;
+      add)
+        if [[ "$words[CURRENT-1]" == -n || "$words[CURRENT-1]" == --name || "$words[CURRENT-1]" == -e || "$words[CURRENT-1]" == --email || "$words[CURRENT-1]" == -k || "$words[CURRENT-1]" == --ssh-key || "$words[CURRENT-1]" == -g || "$words[CURRENT-1]" == --gpg-key || "$words[CURRENT-1]" == -c || "$words[CURRENT-1]" == --color ]]; then
+          if [[ "$words[CURRENT-1]" == -k || "$words[CURRENT-1]" == --ssh-key ]]; then _files; else _message 'value'; fi
+          return
+        fi
+        local -a opts
+        opts=('-n:Git user.name' '--name:Git user.name' '-e:Git user.email' '--email:Git user.email' '-k:Path to SSH key' '--ssh-key:Path to SSH key' '-g:GPG signing key ID' '--gpg-key:GPG signing key ID' '-c:Color for prompt display' '--color:Color for prompt display' '-h:Print help' '--help:Print help')
+        _describe 'option' opts
+        return ;;
+      edit|rm|apply)
+        if [[ "$PREFIX" == -* ]]; then
+          local -a opts
+          case $words[2] in
+            rm) opts=('-f:Force removal' '--force:Force removal' '-h:Print help' '--help:Print help') ;;
+            apply) opts=('--manual:Only output the includeIf directive' '-h:Print help' '--help:Print help') ;;
+            *) opts=('-h:Print help' '--help:Print help') ;;
+          esac
+          _describe 'option' opts
+        else
+          __git_persona_names
+        fi
+        return ;;
+      unapply|status|which) return ;;
+      init|completion)
+        if (( CURRENT == 3 )); then
+          local -a shells; shells=(bash zsh fish)
+          _describe 'shell' shells
+        fi
+        return ;;
+      help)
+        local -a cmds
+        cmds=(list add edit rm apply unapply status which init completion)
+        _describe 'command' cmds
+        return ;;
+    esac
+  fi
+
+  if [[ "$PREFIX" == -* ]]; then
+    local -a opts
+    opts=('-h:Print help' '--help:Print help' '-V:Print version' '--version:Print version')
+    _describe 'option' opts
+  else
+    local -a commands
+    commands=(
+      'list:List all personas'
+      'add:Add a new persona'
+      'edit:Edit an existing persona'
+      'rm:Remove a persona'
+      'apply:Apply a persona to the current directory'
+      'unapply:Remove persona from current directory'
+      'status:Show the current persona for this directory'
+      'which:Show detailed config resolution for current directory'
+      'init:Output shell integration script'
+      'completion:Output shell completion script'
+      'help:Print this message or the help of the given subcommand(s)'
+    )
+    _describe 'command' commands
+  fi
+}
+
+__git_persona_names() {
+  local -a personas
+  personas=("${(@f)$(git-persona list 2>/dev/null | grep '^  ' | sed 's/^ *//' | cut -d' ' -f1)}")
+  [[ -n "$personas" ]] && _describe 'persona' personas
+}
+
+_git-persona "$@"
+"#;
